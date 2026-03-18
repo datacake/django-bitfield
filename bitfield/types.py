@@ -255,5 +255,21 @@ try:
     from django.db.backends.postgresql.base import Database
     Database.extensions.register_adapter(Bit, lambda x: Database.extensions.AsIs(int(x)))
     Database.extensions.register_adapter(BitHandler, lambda x: Database.extensions.AsIs(int(x)))
-except ImproperlyConfigured:
+except (ImproperlyConfigured, AttributeError):
     pass
+
+try:
+    from psycopg import adapters
+    from psycopg.adapt import Dumper
+except Exception:
+    pass
+else:
+
+    class _BitLikeDumper(Dumper):
+        oid = 20  # BIGINT
+
+        def dump(self, obj):
+            return str(int(obj)).encode()
+
+    adapters.register_dumper(Bit, _BitLikeDumper)
+    adapters.register_dumper(BitHandler, _BitLikeDumper)
